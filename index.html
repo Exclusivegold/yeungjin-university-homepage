@@ -42,15 +42,41 @@ footer{background:#14213a;color:#9fb0cc;padding:40px 0;font-size:14px}
 .box .sw{margin-top:14px;text-align:center;font-size:13px;color:#0b6fd6;cursor:pointer}
 .box .x{position:absolute;right:16px;top:10px;font-size:24px;cursor:pointer;color:#888}
 #msg{margin-top:12px;font-size:13px;min-height:18px}
+
+#boardView{padding:40px 20px 60px;min-height:60vh}
+#boardView h2{margin-bottom:16px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tabs a{padding:8px 16px;border-radius:20px;background:#f3f7fc;font-weight:600;font-size:14px}
+.tabs a.on{background:#0b6fd6;color:#fff}
+.bar{display:flex;gap:8px;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap}
+.bar form{display:flex;gap:6px}.bar input{padding:9px;border:1px solid #ccd;border-radius:8px}
+.btn{display:inline-block;padding:9px 18px;border:0;border-radius:8px;background:#0b6fd6;color:#fff;font-weight:700;cursor:pointer;font-size:14px}
+.btn.gray{background:#889}.btn.red{background:#d33}
+table.bt{width:100%;border-collapse:collapse}
+table.bt th{background:#f3f7fc;padding:10px;font-size:13px;border-top:2px solid #0b3a7a}
+table.bt td{padding:11px 8px;border-bottom:1px solid #eee;font-size:14px;text-align:center}
+table.bt td.t{text-align:left}table.bt td.t a:hover{color:#0b6fd6;text-decoration:underline}
+.pg{display:flex;gap:6px;justify-content:center;margin-top:20px}
+.pg a{padding:6px 12px;border:1px solid #dde;border-radius:6px}.pg a.on{background:#0b3a7a;color:#fff}
+.post h3{font-size:24px;margin-bottom:8px}.meta{color:#888;font-size:13px;padding-bottom:12px;border-bottom:1px solid #ddd;margin-bottom:18px}
+.pbody{white-space:pre-wrap;min-height:120px;margin-bottom:16px;word-break:break-word}
+.imgs img{max-width:100%;max-height:420px;display:block;margin:10px 0;border-radius:8px}
+.cm{border-top:1px solid #eee;padding:12px 0;font-size:14px}.cm .who{font-weight:700}.cm .d{color:#999;font-size:12px;margin-left:8px}
+.cm textarea,.frm textarea,.frm input[type=text],.frm select{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font:inherit;margin-top:4px}
+.frm label{display:block;font-weight:600;margin-top:14px;font-size:14px}
+.acts{margin:12px 0;display:flex;gap:8px}
+.small{padding:4px 10px;font-size:12px}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#14213a;color:#fff;padding:12px 22px;border-radius:8px;display:none;z-index:200}
 @media(max-width:780px){.quick,.depts,.stats .wrap,.cols{grid-template-columns:1fr 1fr}.cols{grid-template-columns:1fr}nav{display:none}.hero h1{font-size:30px}}
 </style>
 </head>
 <body>
 <div class="top"><div class="wrap"><a href="#">KOR</a><a href="#">ENG</a><span id="userArea"><a href="#" id="loginLink">로그인</a></span><a href="#">사이트맵</a></div></div>
 <header><div class="wrap">
-<a class="logo" href="#">영진전문대학교<small>YEUNGJIN UNIVERSITY</small></a>
-<nav><a href="#">대학소개</a><a href="#">입학안내</a><a href="#">학과안내</a><a href="#">학사정보</a><a href="#">취업·산학</a><a href="#">커뮤니티</a></nav>
+<a class="logo" href="#home">영진전문대학교<small>YEUNGJIN UNIVERSITY</small></a>
+<nav><a href="#">대학소개</a><a href="#">입학안내</a><a href="#">학과안내</a><a href="#">학사정보</a><a href="#">취업·산학</a><a href="#board">커뮤니티</a></nav>
 </div></header>
+<div id="homeView">
 <div class="hero"><h1>꿈을 현실로, 영진과 함께</h1><p>실무 중심 교육으로 취업을 선도하는 대학</p>
 <div class="search"><input placeholder="검색어를 입력하세요"><button>검색</button></div></div>
 <div class="wrap quick">
@@ -72,6 +98,8 @@ footer{background:#14213a;color:#9fb0cc;padding:40px 0;font-size:14px}
 <section><div class="wrap"><h2>학과 안내</h2><div class="depts">
 <div>컴퓨터정보계열</div><div>전자정보계열</div><div>기계자동차계열</div><div>보건계열</div>
 <div>뷰티·디자인계열</div><div>경영·사회복지계열</div><div>항공·관광계열</div><div>건축·토목계열</div></div></div></section>
+</div>
+<main id="boardView" class="wrap" style="display:none"></main>
 <footer><div class="wrap"><b>영진전문대학교</b><br>대구광역시 북구 복현로 (예시 주소) · TEL 053-000-0000<br>© Yeungjin University. 예시용 샘플 페이지입니다.</div></footer>
 <div class="modal" id="modal"><form class="box" id="authForm">
 <span class="x" id="closeBtn">&times;</span>
@@ -140,6 +168,197 @@ $('authForm').onsubmit = async e => {
   } else {
     const u = localStorage.getItem('demoUser'); if(u) renderUser({email:u});
   }
+})();
+</script>
+<script>
+// ================= Bulletin board =================
+const BOARD = (() => {
+  const view = document.getElementById('boardView');
+  const home = document.getElementById('homeView');
+  let me = null;            // {id,email,nickname,role}
+  let cats = [];
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmt = d => new Date(d).toLocaleString('ko-KR', {year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+  const toast = t => { let el = document.getElementById('toast'); if(!el){ el = document.createElement('div'); el.id='toast'; document.body.appendChild(el);} el.textContent = t; el.style.display='block'; clearTimeout(el._t); el._t = setTimeout(()=>el.style.display='none', 2800); };
+  const isAdmin = () => me && me.role === 'admin';
+  const canEdit = authorId => me && (me.id === authorId || isAdmin());
+
+  async function loadMe(){
+    const { data } = await sb.auth.getSession();
+    const u = data.session && data.session.user;
+    if(!u){ me = null; return; }
+    const { data: p } = await sb.from('yj_profiles').select('id,email,nickname,role').eq('id', u.id).maybeSingle();
+    me = p ? p : { id: u.id, email: u.email, nickname: null, role: 'student' };
+  }
+  async function loadCats(){
+    if(cats.length) return;
+    const { data } = await sb.from('categories').select('*').order('sort_order');
+    cats = data || [];
+  }
+  function needLogin(){ toast('로그인이 필요합니다.'); document.getElementById('loginLink')?.click(); }
+
+  async function ensureNickname(){
+    if(me && me.nickname) return true;
+    const nick = (prompt('게시판에서 사용할 닉네임을 입력하세요 (2~20자, 중복 불가)') || '').trim();
+    if(!nick) return false;
+    if(nick.length < 2 || nick.length > 20){ toast('닉네임은 2~20자여야 합니다.'); return false; }
+    const { error } = await sb.from('yj_profiles').update({ nickname: nick }).eq('id', me.id);
+    if(error){ toast(error.code === '23505' ? '이미 사용 중인 닉네임입니다.' : '오류: ' + error.message); return false; }
+    me.nickname = nick; toast('닉네임이 설정되었습니다.'); return true;
+  }
+
+  // ---------- list ----------
+  async function renderList(q){
+    await loadCats();
+    const cat = q.get('cat') ? +q.get('cat') : null, kw = q.get('q') || '', page = +(q.get('page') || 1);
+    view.innerHTML = '<h2>커뮤니티 게시판</h2><p>불러오는 중...</p>';
+    const { data, error } = await sb.rpc('board_list', { p_cat: cat, p_q: kw, p_page: page });
+    if(error){ view.innerHTML = '<p>오류: ' + esc(error.message) + '</p>'; return; }
+    const total = data.length ? +data[0].total : 0, pages = Math.max(1, Math.ceil(total / 15));
+    const link = (o) => { const p = new URLSearchParams({ ...(cat?{cat}:{}), ...(kw?{q:kw}:{}), ...o }); return '#board?' + p.toString(); };
+    view.innerHTML = `<h2>커뮤니티 게시판</h2>
+      <div class="tabs"><a href="#board" class="${!cat?'on':''}">전체</a>${cats.map(c=>`<a href="#board?cat=${c.id}" class="${cat===c.id?'on':''}">${esc(c.name)}</a>`).join('')}</div>
+      <div class="bar"><form id="sf"><input id="sq" placeholder="제목/내용 검색" value="${esc(kw)}"><button class="btn" type="submit">검색</button></form>
+      <a class="btn" href="#write">글쓰기</a></div>
+      <table class="bt"><thead><tr><th style="width:60px">번호</th><th style="width:90px">분류</th><th>제목</th><th style="width:110px">작성자</th><th style="width:140px">작성일</th><th style="width:60px">조회</th></tr></thead>
+      <tbody>${data.length ? data.map(r=>`<tr><td>${r.id}</td><td>${esc(r.category_name)}</td><td class="t"><a href="#post/${r.id}">${esc(r.title)}</a>${r.comment_count>0?` <b style="color:#0b6fd6">[${r.comment_count}]</b>`:''}</td><td>${esc(r.nickname||'-')}</td><td>${new Date(r.created_at).toLocaleDateString('ko-KR',{year:'numeric',month:'2-digit',day:'2-digit'}).replace(/\. /g,'.').replace(/\.$/,'')}</td><td>${r.view_count}</td></tr>`).join('') : '<tr><td colspan="6" style="padding:40px;color:#999">게시글이 없습니다.</td></tr>'}</tbody></table>
+      <div class="pg">${Array.from({length:pages},(_,i)=>`<a href="${link({page:i+1})}" class="${page===i+1?'on':''}">${i+1}</a>`).join('')}</div>`;
+    document.getElementById('sf').onsubmit = e => { e.preventDefault(); const v = document.getElementById('sq').value.trim(); location.hash = '#board?' + new URLSearchParams({ ...(cat?{cat}:{}), ...(v?{q:v}:{}) }).toString(); };
+  }
+
+  // ---------- detail ----------
+  async function renderPost(id){
+    view.innerHTML = '<p>불러오는 중...</p>';
+    const { data, error } = await sb.rpc('board_view', { p_id: id });
+    const p = data && data[0];
+    if(error || !p){ view.innerHTML = '<p>존재하지 않거나 삭제된 게시글입니다.</p><a class="btn" href="#board">목록</a>'; return; }
+    const { data: imgs } = await sb.from('post_images').select('*').eq('post_id', id).order('id');
+    view.innerHTML = `<div class="post"><div class="meta"><span class="tabs" style="display:inline-flex;margin:0"><a>${esc(p.category_name)}</a></span></div>
+      <h3>${esc(p.title)}</h3>
+      <div class="meta">${esc(p.nickname||'-')} · ${fmt(p.created_at)}${p.updated_at!==p.created_at?' (수정됨)':''} · 조회 ${p.view_count}</div>
+      <div class="imgs">${(imgs||[]).map(i=>`<img src="${sb.storage.from('board-images').getPublicUrl(i.storage_path).data.publicUrl}" alt="">`).join('')}</div>
+      <div class="pbody">${esc(p.content)}</div>
+      <div class="acts"><a class="btn gray" href="#board">목록</a>${canEdit(p.author_id)?`<a class="btn" href="#edit/${p.id}">수정</a><button class="btn red" id="delPost">삭제</button>`:''}</div></div>
+      <h2 style="font-size:18px;margin-top:30px">댓글</h2><div id="cmList"></div>
+      <div class="cm">${me?`<textarea id="cmNew" rows="3" maxlength="2000" placeholder="댓글을 입력하세요"></textarea><div class="acts"><button class="btn" id="cmAdd">댓글 등록</button></div>`:'<p style="color:#888">댓글을 쓰려면 <a href="#" id="cmLogin" style="color:#0b6fd6">로그인</a>하세요.</p>'}</div>`;
+    const dp = document.getElementById('delPost');
+    if(dp) dp.onclick = async () => {
+      if(!confirm('이 게시글을 삭제할까요?')) return;
+      const { error } = await sb.from('posts').update({ is_deleted: true, deleted_at: new Date().toISOString() }).eq('id', p.id);
+      if(error) return toast('삭제 실패: ' + error.message);
+      toast('삭제되었습니다.'); location.hash = '#board';
+    };
+    const cl = document.getElementById('cmLogin'); if(cl) cl.onclick = e => { e.preventDefault(); needLogin(); };
+    const ca = document.getElementById('cmAdd');
+    if(ca) ca.onclick = async () => {
+      const t = document.getElementById('cmNew').value.trim(); if(!t) return;
+      if(!(await ensureNickname())) return;
+      const { error } = await sb.from('comments').insert({ post_id: p.id, author_id: me.id, content: t });
+      if(error) return toast('등록 실패: ' + error.message);
+      document.getElementById('cmNew').value = ''; loadComments(p.id);
+    };
+    loadComments(p.id);
+  }
+
+  async function loadComments(pid){
+    const box = document.getElementById('cmList'); if(!box) return;
+    const { data } = await sb.rpc('board_comments', { p_post: pid });
+    box.innerHTML = (data && data.length) ? data.map(c => `<div class="cm" data-id="${c.id}"><div><span class="who">${esc(c.nickname||'-')}</span><span class="d">${fmt(c.created_at)}${c.updated_at!==c.created_at?' (수정됨)':''}</span>
+      ${canEdit(c.author_id)?` <button class="btn gray small" data-act="edit">수정</button> <button class="btn red small" data-act="del">삭제</button>`:''}</div>
+      <div class="cbody" style="white-space:pre-wrap;margin-top:6px">${esc(c.content)}</div></div>`).join('') : '<div class="cm" style="color:#999">첫 댓글을 남겨 보세요.</div>';
+    box.querySelectorAll('button[data-act]').forEach(b => b.onclick = async () => {
+      const row = b.closest('.cm'), cid = +row.dataset.id;
+      if(b.dataset.act === 'del'){
+        if(!confirm('댓글을 삭제할까요?')) return;
+        const { error } = await sb.from('comments').update({ is_deleted: true }).eq('id', cid);
+        if(error) return toast('삭제 실패: ' + error.message);
+        loadComments(pid);
+      } else {
+        const old = data.find(x => x.id === cid).content;
+        const body = row.querySelector('.cbody');
+        body.innerHTML = `<textarea rows="3" maxlength="2000" style="width:100%;padding:8px;border:1px solid #ccd;border-radius:8px;font:inherit">${esc(old)}</textarea><div class="acts"><button class="btn small" id="cs">저장</button><button class="btn gray small" id="cc">취소</button></div>`;
+        body.querySelector('#cc').onclick = () => loadComments(pid);
+        body.querySelector('#cs').onclick = async () => {
+          const t = body.querySelector('textarea').value.trim(); if(!t) return;
+          const { error } = await sb.from('comments').update({ content: t }).eq('id', cid);
+          if(error) return toast('수정 실패: ' + error.message);
+          loadComments(pid);
+        };
+      }
+    });
+  }
+
+  // ---------- write / edit ----------
+  async function renderForm(editId){
+    if(!me){ needLogin(); location.hash = '#board'; return; }
+    await loadCats();
+    let post = null, imgs = [];
+    if(editId){
+      const { data } = await sb.from('posts').select('*').eq('id', editId).eq('is_deleted', false).maybeSingle();
+      post = data;
+      if(!post || !canEdit(post.author_id)){ view.innerHTML = '<p>수정 권한이 없습니다.</p><a class="btn" href="#board">목록</a>'; return; }
+      imgs = (await sb.from('post_images').select('*').eq('post_id', editId).order('id')).data || [];
+    }
+    view.innerHTML = `<h2>${post ? '글 수정' : '글쓰기'}</h2><form class="frm" id="pf">
+      <label>분류<select id="pc">${cats.map(c=>`<option value="${c.id}" ${post&&post.category_id===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
+      <label>제목<input type="text" id="pt" maxlength="200" required value="${esc(post?post.title:'')}"></label>
+      <label>내용<textarea id="pb" rows="12" maxlength="20000" required>${esc(post?post.content:'')}</textarea></label>
+      ${imgs.length?`<label>기존 이미지 (체크하면 삭제)</label><div class="imgs" style="display:flex;gap:10px;flex-wrap:wrap">${imgs.map(i=>`<label style="font-weight:400"><img style="max-height:90px;margin:0" src="${sb.storage.from('board-images').getPublicUrl(i.storage_path).data.publicUrl}"><br><input type="checkbox" class="rm" value="${i.id}" data-path="${esc(i.storage_path)}"> 삭제</label>`).join('')}</div>`:''}
+      <label>이미지 첨부 (최대 5장, 장당 5MB, JPG/PNG/GIF/WebP)<input type="file" id="pi" accept="image/jpeg,image/png,image/gif,image/webp" multiple></label>
+      <div class="acts"><button class="btn" type="submit" id="psub">${post?'수정 완료':'등록'}</button><a class="btn gray" href="#${post?'post/'+post.id:'board'}">취소</a></div></form>`;
+    document.getElementById('pf').onsubmit = async e => {
+      e.preventDefault();
+      const btn = document.getElementById('psub'); btn.disabled = true;
+      try {
+        if(!(await ensureNickname())) return;
+        const files = [...document.getElementById('pi').files];
+        const removing = [...document.querySelectorAll('.rm:checked')];
+        if(imgs.length - removing.length + files.length > 5) return toast('이미지는 게시글당 최대 5장입니다.');
+        for(const f of files){ if(f.size > 5*1024*1024) return toast(f.name + ': 5MB를 초과합니다.'); }
+        const fields = { category_id: +document.getElementById('pc').value, title: document.getElementById('pt').value.trim(), content: document.getElementById('pb').value };
+        let pid = editId;
+        if(post){
+          const { error } = await sb.from('posts').update(fields).eq('id', post.id);
+          if(error) return toast('수정 실패: ' + error.message);
+        } else {
+          const { data, error } = await sb.from('posts').insert({ ...fields, author_id: me.id }).select('id').single();
+          if(error) return toast('등록 실패: ' + error.message);
+          pid = data.id;
+        }
+        for(const r of removing){
+          await sb.from('post_images').delete().eq('id', +r.value);
+          await sb.storage.from('board-images').remove([r.dataset.path]);
+        }
+        for(const f of files){
+          const ext = (f.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g,'');
+          const path = `${me.id}/${Date.now()}_${Math.random().toString(36).slice(2,8)}.${ext}`;
+          const up = await sb.storage.from('board-images').upload(path, f, { contentType: f.type });
+          if(up.error){ toast('이미지 업로드 실패: ' + up.error.message); continue; }
+          await sb.from('post_images').insert({ post_id: pid, storage_path: path });
+        }
+        location.hash = '#post/' + pid;
+      } finally { btn.disabled = false; }
+    };
+  }
+
+  // ---------- router ----------
+  async function route(){
+    const h = location.hash.slice(1);
+    if(!(h.startsWith('board') || h.startsWith('post/') || h.startsWith('write') || h.startsWith('edit/'))){
+      view.style.display = 'none'; home.style.display = ''; return;
+    }
+    home.style.display = 'none'; view.style.display = ''; window.scrollTo(0, 0);
+    if(!me) await loadMe();
+    const [path, qs] = h.split('?'); const q = new URLSearchParams(qs || '');
+    if(path === 'board') return renderList(q);
+    if(path.startsWith('post/')) return renderPost(+path.slice(5));
+    if(path === 'write') return renderForm(null);
+    if(path.startsWith('edit/')) return renderForm(+path.slice(5));
+  }
+  window.addEventListener('hashchange', route);
+  if(sb) sb.auth.onAuthStateChange(async (ev, sess) => { const nid = sess && sess.user ? sess.user.id : null; if((me ? me.id : null) === nid) return; me = null; await loadMe(); if(location.hash.length > 1) route(); });
+  route();
+  return { route };
 })();
 </script>
 </body></html>
