@@ -32,11 +32,21 @@ ul.list li span{color:#999;font-size:13px}
 .stats{background:#f3f7fc;text-align:center}.stats .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
 .stats b{display:block;font-size:36px;color:#0b6fd6}
 footer{background:#14213a;color:#9fb0cc;padding:40px 0;font-size:14px}
+.modal{display:none;position:fixed;inset:0;background:#0008;z-index:99;align-items:center;justify-content:center}
+.modal.open{display:flex}
+.box{background:#fff;color:#222;width:min(380px,92%);padding:32px;border-radius:14px;position:relative}
+.box h3{color:#0b3a7a;margin-bottom:18px;font-size:22px}
+.box label{display:block;font-size:13px;font-weight:600;margin-top:12px}
+.box input{width:100%;padding:11px;border:1px solid #ccd;border-radius:8px;margin-top:4px;font-size:15px}
+.box .go{width:100%;margin-top:20px;padding:12px;border:0;border-radius:8px;background:#0b6fd6;color:#fff;font-weight:700;font-size:15px;cursor:pointer}
+.box .sw{margin-top:14px;text-align:center;font-size:13px;color:#0b6fd6;cursor:pointer}
+.box .x{position:absolute;right:16px;top:10px;font-size:24px;cursor:pointer;color:#888}
+#msg{margin-top:12px;font-size:13px;min-height:18px}
 @media(max-width:780px){.quick,.depts,.stats .wrap,.cols{grid-template-columns:1fr 1fr}.cols{grid-template-columns:1fr}nav{display:none}.hero h1{font-size:30px}}
 </style>
 </head>
 <body>
-<div class="top"><div class="wrap"><a href="#">KOR</a><a href="#">ENG</a><a href="#">로그인</a><a href="#">사이트맵</a></div></div>
+<div class="top"><div class="wrap"><a href="#">KOR</a><a href="#">ENG</a><span id="userArea"><a href="#" id="loginLink">로그인</a></span><a href="#">사이트맵</a></div></div>
 <header><div class="wrap">
 <a class="logo" href="#">영진전문대학교<small>YEUNGJIN UNIVERSITY</small></a>
 <nav><a href="#">대학소개</a><a href="#">입학안내</a><a href="#">학과안내</a><a href="#">학사정보</a><a href="#">취업·산학</a><a href="#">커뮤니티</a></nav>
@@ -63,4 +73,73 @@ footer{background:#14213a;color:#9fb0cc;padding:40px 0;font-size:14px}
 <div>컴퓨터정보계열</div><div>전자정보계열</div><div>기계자동차계열</div><div>보건계열</div>
 <div>뷰티·디자인계열</div><div>경영·사회복지계열</div><div>항공·관광계열</div><div>건축·토목계열</div></div></div></section>
 <footer><div class="wrap"><b>영진전문대학교</b><br>대구광역시 북구 복현로 (예시 주소) · TEL 053-000-0000<br>© Yeungjin University. 예시용 샘플 페이지입니다.</div></footer>
+<div class="modal" id="modal"><form class="box" id="authForm">
+<span class="x" id="closeBtn">&times;</span>
+<h3 id="title">로그인</h3>
+<label>이메일<input type="email" id="email" required autocomplete="email"></label>
+<label>비밀번호<input type="password" id="pw" required minlength="6" autocomplete="current-password"></label>
+<button class="go" id="submitBtn" type="submit">로그인</button>
+<div class="sw" id="switchBtn">계정이 없으신가요? 회원가입</div>
+<div id="msg"></div>
+</form></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// ===== Supabase 설정: 여기에 프로젝트 값을 넣으세요 (Project Settings > API) =====
+const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+// ====================================================================
+const configured = !SUPABASE_URL.startsWith('YOUR_');
+const sb = configured ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+const $ = id => document.getElementById(id);
+let mode = 'login';
+const msg = (t, ok) => { $('msg').textContent = t; $('msg').style.color = ok ? '#1a8a3a' : '#d33'; };
+function setMode(m){ mode = m;
+  $('title').textContent = m==='login' ? '로그인' : '회원가입';
+  $('submitBtn').textContent = $('title').textContent;
+  $('switchBtn').textContent = m==='login' ? '계정이 없으신가요? 회원가입' : '이미 계정이 있으신가요? 로그인';
+  msg('');
+}
+function openModal(){ $('modal').classList.add('open'); setMode('login'); }
+function closeModal(){ $('modal').classList.remove('open'); }
+$('loginLink').onclick = e => { e.preventDefault(); openModal(); };
+$('closeBtn').onclick = closeModal;
+$('modal').onclick = e => { if(e.target.id==='modal') closeModal(); };
+$('switchBtn').onclick = () => setMode(mode==='login' ? 'signup' : 'login');
+
+function renderUser(user){
+  const area = $('userArea');
+  if(user){
+    area.innerHTML = '<span>'+user.email.replace(/</g,'&lt;')+' 님</span> <a href="#" id="logoutLink">로그아웃</a>';
+    $('logoutLink').onclick = async e => { e.preventDefault(); if(sb) await sb.auth.signOut(); else localStorage.removeItem('demoUser'); renderUser(null); };
+  } else {
+    area.innerHTML = '<a href="#" id="loginLink">로그인</a>';
+    $('loginLink').onclick = e => { e.preventDefault(); openModal(); };
+  }
+}
+
+$('authForm').onsubmit = async e => {
+  e.preventDefault();
+  const email = $('email').value.trim(), password = $('pw').value;
+  if(!configured){ // 데모 모드: Supabase 연결 전 화면 확인용
+    localStorage.setItem('demoUser', email); renderUser({email}); closeModal(); return;
+  }
+  msg('처리 중...', true);
+  const res = mode==='login'
+    ? await sb.auth.signInWithPassword({email, password})
+    : await sb.auth.signUp({email, password});
+  if(res.error) return msg(res.error.message);
+  if(mode==='signup' && !res.data.session) return msg('가입 완료! 이메일 인증 후 로그인해 주세요.', true);
+  renderUser(res.data.user); closeModal();
+};
+
+(async () => {
+  if(sb){
+    const { data } = await sb.auth.getSession();
+    renderUser(data.session ? data.session.user : null);
+    sb.auth.onAuthStateChange((_e, s) => renderUser(s ? s.user : null));
+  } else {
+    const u = localStorage.getItem('demoUser'); if(u) renderUser({email:u});
+  }
+})();
+</script>
 </body></html>
