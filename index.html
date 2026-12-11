@@ -27,8 +27,8 @@ section{padding:60px 0}h2{font-size:26px;margin-bottom:24px;color:#0b3a7a}
 ul.list li{list-style:none;padding:12px 0;border-bottom:1px solid #eee;display:flex;justify-content:space-between}
 ul.list li span{color:#999;font-size:13px}
 .depts{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
-.depts div{background:#f3f7fc;padding:22px;border-radius:10px;text-align:center;font-weight:600}
-.depts div:hover{background:#0b6fd6;color:#fff}
+.depts a{display:block;background:#f3f7fc;padding:22px;border-radius:10px;text-align:center;font-weight:600}
+.depts a:hover{background:#0b6fd6;color:#fff}
 .stats{background:#f3f7fc;text-align:center}.stats .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
 .stats b{display:block;font-size:36px;color:#0b6fd6}
 footer{background:#14213a;color:#9fb0cc;padding:40px 0;font-size:14px}
@@ -71,16 +71,16 @@ table.bt td.t{text-align:left}table.bt td.t a:hover{color:#0b6fd6;text-decoratio
 </style>
 </head>
 <body>
-<div class="top"><div class="wrap"><a href="#">KOR</a><a href="#">ENG</a><span id="userArea"><a href="#" id="loginLink">로그인</a></span><a href="#">사이트맵</a></div></div>
+<div class="top"><div class="wrap"><a href="#home" data-lang="kor">KOR</a><a href="#" data-lang="eng">ENG</a><span id="userArea"><a href="#" id="loginLink">로그인</a></span><a href="#page/sitemap">사이트맵</a></div></div>
 <header><div class="wrap">
 <a class="logo" href="#home">영진전문대학교<small>YEUNGJIN UNIVERSITY</small></a>
-<nav><a href="#">대학소개</a><a href="#">입학안내</a><a href="#">학과안내</a><a href="#">학사정보</a><a href="#">취업·산학</a><a href="#board">커뮤니티</a></nav>
+<nav><a href="#page/about">대학소개</a><a href="#page/admission">입학안내</a><a href="#page/dept">학과안내</a><a href="#page/academic">학사정보</a><a href="#page/career">취업·산학</a><a href="#board">커뮤니티</a></nav>
 </div></header>
 <div id="homeView">
 <div class="hero"><h1>꿈을 현실로, 영진과 함께</h1><p>실무 중심 교육으로 취업을 선도하는 대학</p>
-<div class="search"><input placeholder="검색어를 입력하세요"><button>검색</button></div></div>
+<form class="search" id="heroSearch"><input id="heroQ" placeholder="검색어를 입력하세요"><button type="submit">검색</button></form></div>
 <div class="wrap quick">
-<a href="#"><span>📝</span>수시·정시 입학</a><a href="#"><span>🎓</span>학과 소개</a><a href="#"><span>📅</span>학사 일정</a><a href="#"><span>💼</span>취업 지원</a></div>
+<a href="#page/admission"><span>📝</span>수시·정시 입학</a><a href="#page/dept"><span>🎓</span>학과 소개</a><a href="#page/academic/calendar"><span>📅</span>학사 일정</a><a href="#page/career"><span>💼</span>취업 지원</a></div>
 <section><div class="wrap cols">
 <div><h2>공지사항</h2><ul class="list">
 <li>2027학년도 신입생 모집요강 안내<span>2026.12.01</span></li>
@@ -96,9 +96,10 @@ table.bt td.t{text-align:left}table.bt td.t a:hover{color:#0b6fd6;text-decoratio
 <section class="stats"><div class="wrap">
 <div><b>40+</b>개 학과</div><div><b>80%+</b>취업률</div><div><b>500+</b>협력 기업</div><div><b>50+</b>년 역사</div></div></section>
 <section><div class="wrap"><h2>학과 안내</h2><div class="depts">
-<div>컴퓨터정보계열</div><div>전자정보계열</div><div>기계자동차계열</div><div>보건계열</div>
-<div>뷰티·디자인계열</div><div>경영·사회복지계열</div><div>항공·관광계열</div><div>건축·토목계열</div></div></div></section>
+<a href="#page/dept/computer">컴퓨터정보계열</a><a href="#page/dept/electronic">전자정보계열</a><a href="#page/dept/mechanical">기계자동차계열</a><a href="#page/dept/health">보건계열</a>
+<a href="#page/dept/beauty">뷰티·디자인계열</a><a href="#page/dept/business">경영·사회복지계열</a><a href="#page/dept/aviation">항공·관광계열</a><a href="#page/dept/architecture">건축·토목계열</a></div></div></section>
 </div>
+<main id="pageView" class="wrap" style="display:none;padding:40px 20px 60px;min-height:60vh"></main>
 <main id="boardView" class="wrap" style="display:none"></main>
 <footer><div class="wrap"><b>영진전문대학교</b><br>대구광역시 북구 복현로 (예시 주소) · TEL 053-000-0000<br>© Yeungjin University. 예시용 샘플 페이지입니다.</div></footer>
 <div class="modal" id="modal"><form class="box" id="authForm">
@@ -344,6 +345,7 @@ const BOARD = (() => {
   // ---------- router ----------
   async function route(){
     const h = location.hash.slice(1);
+    if(h.startsWith('page/')){ view.style.display='none'; home.style.display='none'; return; }
     if(!(h.startsWith('board') || h.startsWith('post/') || h.startsWith('write') || h.startsWith('edit/'))){
       view.style.display = 'none'; home.style.display = ''; return;
     }
@@ -361,4 +363,5 @@ const BOARD = (() => {
   return { route };
 })();
 </script>
+<script src="pages.js"></script>
 </body></html>
